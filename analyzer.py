@@ -1,9 +1,12 @@
 # Password Strength Analyzer
 # Course project - security automation
-# Checks: length, character types, common passwords, patterns, repeated text
+# Authors: Brandon Parker (code, testing, debugging), Tommie Newman (documentation)
+#
+# Checks: length, character types, common passwords, patterns, repeated text.
 # Note: passwords are checked in memory only. Nothing is saved or written to a file.
 
 # ---------- SECTION 1: DATA ----------
+# Local list of popular passwords. If a password CONTAINS any of these, it is flagged.
 COMMON_PASSWORDS = [
     "password", "123456", "12345678", "123456789", "qwerty", "abc123",
     "letmein", "welcome", "admin", "iloveyou", "monkey", "dragon",
@@ -11,32 +14,37 @@ COMMON_PASSWORDS = [
     "trustno1", "passw0rd", "p@ssw0rd", "changeme"
 ]
 
+# Keyboard rows and simple sequences that attackers try early.
 PATTERNS = [
     "qwerty", "asdf", "zxcv", "1234", "4321", "abcd", "0000", "1111"
 ]
 
 
 # ---------- SECTION 2: CHECK FUNCTIONS ----------
-# Each check returns [points_earned, message]
+# Each check returns a list: [points_earned, message_for_the_user]
 
 def check_length(password):
+    """Score password length. Longer is stronger. Max 3 points."""
     length = len(password)
     if length >= 16:
-        return [4, "Length: excellent (" + str(length) + " characters)"]
+        return [3, "Length: excellent (" + str(length) + " characters)"]
     elif length >= 12:
-        return [3, "Length: good (" + str(length) + " characters)"]
+        return [2, "Length: good (" + str(length) + " characters)"]
     elif length >= 8:
-        return [2, "Length: fair (" + str(length) + " characters). Aim for 12+"]
+        return [1, "Length: fair (" + str(length) + " characters). Aim for 12+"]
     else:
         return [0, "Length: too short (" + str(length) + " characters). Use at least 8"]
 
 
 def check_character_types(password):
+    """Give 1 point for each character type used: lowercase, uppercase,
+    numbers, symbols. Max 4 points. Reports which types are missing."""
     has_lower = False
     has_upper = False
     has_digit = False
     has_symbol = False
 
+    # Look at every character and mark which types appear.
     for char in password:
         if char.islower():
             has_lower = True
@@ -45,7 +53,7 @@ def check_character_types(password):
         elif char.isdigit():
             has_digit = True
         else:
-            has_symbol = True
+            has_symbol = True  # anything else counts as a symbol
 
     points = 0
     missing = []
@@ -74,6 +82,8 @@ def check_character_types(password):
 
 
 def check_common_password(password):
+    """Check the password against the local common-password list.
+    Uses 'contains', so 'password123' is caught too. 1 point if clean."""
     lowered = password.lower()
     for common in COMMON_PASSWORDS:
         if common in lowered:
@@ -82,6 +92,8 @@ def check_common_password(password):
 
 
 def check_patterns(password):
+    """Look for keyboard rows or number sequences like 'qwerty' or '1234'.
+    1 point if none are found."""
     lowered = password.lower()
     for pattern in PATTERNS:
         if pattern in lowered:
@@ -90,7 +102,10 @@ def check_patterns(password):
 
 
 def check_repeats(password):
-    # Same character 3+ times in a row (example: aaa, 111)
+    """Detect two kinds of repetition. 1 point if neither is found.
+    1) The same character 3+ times in a row (aaa, 111)
+    2) The whole password is one chunk repeated (abcabc, 1212)"""
+    # Part 1: count how long each run of the same character is.
     count = 1
     for i in range(1, len(password)):
         if password[i] == password[i - 1]:
@@ -100,7 +115,8 @@ def check_repeats(password):
         else:
             count = 1
 
-    # Whole password is one chunk repeated (example: abcabc, 1212)
+    # Part 2: try every chunk size that divides evenly into the length.
+    # If repeating the chunk rebuilds the password, it is repeated text.
     length = len(password)
     for size in range(1, length // 2 + 1):
         if length % size == 0:
@@ -113,6 +129,7 @@ def check_repeats(password):
 
 # ---------- SECTION 3: SCORING ----------
 def get_rating(score):
+    """Turn a 0-10 score into a rating word."""
     if score >= 9:
         return "STRONG"
     elif score >= 6:
@@ -124,12 +141,13 @@ def get_rating(score):
 
 
 def analyze_password(password):
+    """Run every check, add up the points, and return [score, messages]."""
     results = [
-        check_length(password),
-        check_character_types(password),
-        check_common_password(password),
-        check_patterns(password),
-        check_repeats(password),
+        check_length(password),            # index 0
+        check_character_types(password),   # index 1
+        check_common_password(password),   # index 2
+        check_patterns(password),          # index 3
+        check_repeats(password),           # index 4
     ]
 
     score = 0
@@ -138,8 +156,12 @@ def analyze_password(password):
         score = score + result[0]
         messages.append(result[1])
 
-    # A common password is never better than very weak
+    # A common password is never better than "very weak", even if it is long.
     if results[2][0] == 0 and score > 2:
+        score = 2
+
+    # A password under 8 characters is also capped at "very weak".
+    if len(password) < 8 and score > 2:
         score = 2
 
     return [score, messages]
@@ -147,6 +169,7 @@ def analyze_password(password):
 
 # ---------- SECTION 4: MAIN PROGRAM ----------
 def main():
+    """Ask for passwords in a loop and print the analysis until the user quits."""
     print("=== Password Strength Analyzer ===")
     print("Your password is not saved or stored anywhere.")
     print("Type 'quit' to exit.\n")
