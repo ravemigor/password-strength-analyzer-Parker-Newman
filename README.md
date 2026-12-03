@@ -52,7 +52,7 @@ A command-line Python tool that rates how strong a password is and explains why.
 
 1. Clone or download this repository:
    ```
-   git clone <your-repo-url>
+   git clone <https://github.com/ravemigor/password-strength-analyzer-Parker-Newman/>
    ```
 2. Open the project folder in a terminal or VS Code.
 
